@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15121f">
+<title>Al’s Cinema</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;800&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#15121f;--card:#231e35;--line:#3a3353;--text:#f4f0ff;--mute:#a69ec0;--gold:#ffc247}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font:16px/1.5 'Hind Siliguri',system-ui,sans-serif;padding:0 16px calc(90px + env(safe-area-inset-bottom))}
+main,header{max-width:640px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 0 12px}
+h1,h2,.name{font-family:'Baloo Da 2',system-ui,sans-serif}
+h1{font-size:28px;color:var(--gold);user-select:none;-webkit-user-select:none;touch-action:none}
+h2{font-size:19px;margin:20px 0 8px}
+button,input,select,.file{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:44px}
+input,select{width:100%}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold)}
+.on,.primary{background:var(--gold);border-color:var(--gold);color:#1d1500;font-weight:600}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-top:10px}
+.chips button{white-space:nowrap;border-radius:99px}
+.ticket{display:flex;width:100%;margin-bottom:10px;text-align:left;padding:0;overflow:hidden;position:relative}
+.stub{width:68px;display:grid;place-items:center;font:800 28px 'Baloo Da 2',sans-serif;color:var(--gold);border-right:2px dashed var(--line)}
+.ticket::before,.ticket::after{content:"";position:absolute;left:60px;width:16px;height:16px;border-radius:50%;background:var(--bg)}
+.ticket::before{top:-9px}.ticket::after{bottom:-9px}
+.info{padding:12px 18px;min-width:0}
+.name{display:block;font-size:19px}
+.info small{display:block;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row{display:flex;gap:8px;margin-top:8px}.row>*{flex:1;text-align:center}
+video{width:100%;aspect-ratio:16/9;background:#000;border-radius:14px}
+p{color:var(--mute);margin-top:10px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+nav button{flex:1}
+#viewer{position:fixed;inset:0;background:var(--bg);z-index:5;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#viewer .row{margin:0;padding:8px}
+iframe{flex:1;border:0;background:#fff}
+[hidden]{display:none!important}
+#toast{position:fixed;left:16px;right:16px;bottom:90px;background:var(--gold);color:#1d1500;padding:10px 14px;border-radius:12px;z-index:9;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="logo">Al’s Cinema</h1>
+  <button id="ad"></button>
+</header>
+
+<main>
+<section id="home">
+  <input id="q" type="search" placeholder="Site khujun">
+  <div class="chips" id="chips"></div>
+  <div id="list"></div>
+</section>
+
+<section id="play" hidden>
+  <video id="v" controls playsinline></video>
+  <div class="row"><button id="back">−10s</button><button id="fwd">+10s</button><button id="pip">PiP</button><button id="full">Full</button></div>
+  <div class="row"><select id="speed" aria-label="Speed"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select></div>
+  <h2>Video link</h2>
+  <input id="url" type="url" placeholder="Direct .mp4 / .mkv / .m3u8 link">
+  <div class="row"><button class="primary" id="go">Play here</button><button id="ext">Open in VLC / MX</button></div>
+  <h2>Phone theke</h2>
+  <div class="row"><label class="file">Choose video<input id="file" type="file" accept="video/*,.mkv" hidden></label><label class="file">Add subtitle<input id="sub" type="file" accept=".srt,.vtt" hidden></label></div>
+  <p>MKV ba BDIX link ekhane na chole, “Open in VLC / MX” use korun.</p>
+</section>
+
+<section id="admin" hidden>
+  <h2 id="formTitle">Add site</h2>
+  <input id="n" placeholder="Site name">
+  <div class="row"><input id="u" type="url" placeholder="https://..."></div>
+  <div class="row"><input id="c" list="cats" placeholder="Section (Movies, Web Series...)"><datalist id="cats"><option>BDIX Server<option>Movies<option>Web Series<option>Others</datalist></div>
+  <div class="row"><button class="primary" id="save">Save site</button><button id="lock">Lock</button></div>
+  <h2>Your sites</h2>
+  <div id="manage"></div>
+</section>
+</main>
+
+<nav><button data-tab="home" class="on">Home</button><button data-tab="play">Player</button></nav>
+
+<div id="viewer" hidden>
+  <div class="row"><button id="close">Close</button><button id="out">Open in browser</button></div>
+  <iframe id="frame" allow="fullscreen; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+</div>
+<div id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{toast('Save hoyni. Browser storage off.')}};
+let sites=get('sites',[
+ {n:'BDIX Server',u:'http://172.16.50.4/',c:'BDIX Server'},
+ {n:'CineFreak',u:'https://cinefreak.net/',c:'Movies'},
+ {n:'NetOut',u:'https://netout.pages.dev/home',c:'Web Series'}]);
+let block=get('block',true),cat='All',editing=-1,hls,key='',timer;
+
+function toast(m){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3000)}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
+
+function render(){
+  $('ad').textContent='Ad block '+(block?'on':'off');$('ad').className=block?'on':'';
+  const cats=['All',...new Set(sites.map(s=>s.c))];
+  if(!cats.includes(cat))cat='All';
+  $('chips').replaceChildren(...cats.map(c=>{const b=el('button',c===cat?'on':'',c);b.onclick=()=>{cat=c;render()};return b}));
+  const q=$('q').value.toLowerCase(),list=$('list');list.replaceChildren();
+  cats.slice(1).filter(c=>cat==='All'||c===cat).forEach(c=>{
+    const found=sites.filter(s=>s.c===c&&(s.n+s.u).toLowerCase().includes(q));
+    if(!found.length)return;
+    list.append(el('h2','',c));
+    found.forEach(s=>{
+      const b=el('button','ticket'),i=el('span','info');
+      i.append(el('span','name',s.n),el('small','',s.u.replace(/^https?:\/\//,'')));
+      b.append(el('span','stub',s.n[0].toUpperCase()),i);b.onclick=()=>openSite(s.u);list.append(b);
+    });
+  });
+  if(!list.children.length)list.append(el('p','','Kono site pawa jayni.'));
+  $('manage').replaceChildren(...sites.map((s,k)=>{
+    const r=el('div','row'),e=el('button','','Edit '+s.n),d=el('button','','Delete');
+    d.style.flex='0 0 90px';
+    e.onclick=()=>{editing=k;$('n').value=s.n;$('u').value=s.u;$('c').value=s.c;$('formTitle').textContent='Edit site';scrollTo(0,0)};
+    d.onclick=()=>{if(d.textContent==='Delete'){d.textContent='Sure?';return}sites.splice(k,1);set('sites',sites);resetForm();render()};
+    r.append(e,d);return r}));
+}
+
+function openSite(u){
+  const insecure=location.protocol==='https:'&&u.startsWith('http:');
+  if(!block||insecure){window.open(u,'_blank','noopener');return}
+  const f=$('frame');
+  f.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-presentation');
+  f.src=u;$('viewer').hidden=false;$('out').onclick=()=>window.open(u,'_blank','noopener');
+  history.pushState({v:1},'');
+}
+function closeViewer(){$('viewer').hidden=true;$('frame').src='about:blank'}
+$('close').onclick=()=>history.back();
+addEventListener('popstate',closeViewer);
+$('ad').onclick=()=>{block=!block;set('block',block);render();toast(block?'Popup o redirect ad block hobe':'Site gulo normal vabe khulbe')};
+$('q').oninput=render;
+
+function tab(t){['home','play','admin'].forEach(x=>$(x).hidden=x!==t);document.querySelectorAll('nav button').forEach(b=>b.className=b.dataset.tab===t?'on':'')}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+
+// Hidden admin: hold the logo for 2 seconds
+let hold;
+const hash=s=>[...s].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261);
+$('logo').onpointerdown=()=>hold=setTimeout(()=>{
+  const saved=get('pin',null);
+  setTimeout(()=>askPin(saved),0);
+},2000);
+['pointerup','pointerleave','pointercancel'].forEach(e=>$('logo').addEventListener(e,()=>clearTimeout(hold)));
+$('logo').oncontextmenu=e=>e.preventDefault();
+function askPin(saved){
+  const box=el('div'),inp=el('input'),ok=el('button','primary',saved?'Unlock':'Set PIN');
+  box.id='viewer';box.style.cssText='justify-content:center;gap:10px;padding:24px';
+  inp.type='password';inp.inputMode='numeric';inp.placeholder=saved?'Enter PIN':'New PIN (4+ digit)';
+  const no=el('button','','Cancel');no.onclick=()=>box.remove();
+  ok.onclick=()=>{
+    if(inp.value.length<4)return toast('Kompokkhe 4 digit din');
+    if(saved&&hash(inp.value)!==saved)return toast('Vul PIN');
+    if(!saved)set('pin',hash(inp.value));
+    box.remove();tab('admin')};
+  box.append(inp,ok,no);document.body.append(box);inp.focus();
+}
+function resetForm(){editing=-1;$('n').value=$('u').value=$('c').value='';$('formTitle').textContent='Add site'}
+$('save').onclick=()=>{
+  const n=$('n').value.trim(),u=$('u').value.trim(),c=$('c').value.trim()||'Others';
+  if(!n||!/^https?:\/\/\S+$/i.test(u))return toast('Name ar http/https link din');
+  if(editing<0)sites.push({n,u,c});else sites[editing]={n,u,c};
+  set('sites',sites);resetForm();render();toast('Site saved');
+};
+$('lock').onclick=()=>{resetForm();tab('home')};
+
+// Player
+const v=$('v');
+function load(src,name,isHls){
+  if(hls){hls.destroy();hls=null}
+  v.querySelectorAll('track').forEach(t=>t.remove());
+  key='pos:'+name;
+  if(isHls&&window.Hls&&Hls.isSupported()){hls=new Hls();hls.loadSource(src);hls.attachMedia(v)}else v.src=src;
+  v.onloadedmetadata=()=>{v.currentTime=get(key,0);v.playbackRate=+$('speed').value};
+  v.play().catch(()=>{});
+}
+v.ontimeupdate=()=>{if(key&&v.currentTime>5)set(key,v.ended?0:Math.floor(v.currentTime))};
+v.onerror=()=>toast('Ekhane cholche na. VLC / MX try korun.');
+const link=()=>{const u=$('url').value.trim();if(/^https?:\/\/\S+$/i.test(u))return u;toast('Thik video link din')};
+$('go').onclick=()=>{const u=link();if(u)load(u,u,/\.m3u8(\?|$)/i.test(u))};
+$('ext').onclick=()=>{const u=link();if(!u)return;const p=new URL(u);
+  location.href='intent://'+p.href.replace(/^https?:\/\//,'').split('#')[0]+'#Intent;action=android.intent.action.VIEW;scheme='+p.protocol.slice(0,-1)+';type=video/*;end'};
+$('file').onchange=e=>{const f=e.target.files[0];if(f)load(URL.createObjectURL(f),f.name)};
+$('sub').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  let t=await f.text();
+  if(!t.startsWith('WEBVTT'))t='WEBVTT\n\n'+t.replace(/(\d\d:\d\d:\d\d),(\d{3})/g,'$1.$2');
+  const tr=el('track');tr.kind='subtitles';tr.label=f.name;tr.default=true;tr.src=URL.createObjectURL(new Blob([t],{type:'text/vtt'}));
+  v.append(tr);tr.track.mode='showing';toast('Subtitle added')};
+$('back').onclick=()=>v.currentTime-=10;
+$('fwd').onclick=()=>v.currentTime+=10;
+$('speed').onchange=e=>v.playbackRate=+e.target.value;
+$('pip').onclick=()=>v.requestPictureInPicture?.().catch(()=>toast('Age video play korun'));
+$('full').onclick=async()=>{try{await v.requestFullscreen();await screen.orientation.lock('landscape')}catch{}};
+render();
+</script>
+</body>
+</html>
